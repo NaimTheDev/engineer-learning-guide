@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import { CURRICULUM } from '@/data/curriculum';
+import { CURRICULUM, SECURITY_TRACK } from '@/data/curriculum';
 import type { Lesson } from '@/data/types';
 import { loadProgress } from '@/lib/backup';
 import { createInitialState, isNewer, progressReducer, type ProgressAction, type ProgressState } from '@/lib/progress';
@@ -13,7 +13,12 @@ const PUSH_DELAY_MS = 800;
 interface ProgressContextValue {
   state: ProgressState;
   dispatch: (action: ProgressAction) => void;
+  /** The 52-week core sequence. Drives "current lesson" and overall progress. */
   lessons: readonly Lesson[];
+  /** The optional Application Security module (Track G). */
+  securityLessons: readonly Lesson[];
+  /** Core plus modules, for lookup and readiness. */
+  allLessons: readonly Lesson[];
   /** False when the last write to localStorage failed (private mode, quota). */
   persisted: boolean;
   /** State of the Firestore copy. Stays 'connecting' while offline. */
@@ -41,10 +46,13 @@ function init(): ProgressState {
 export function ProgressProvider({
   children,
   lessons = CURRICULUM,
+  securityLessons = SECURITY_TRACK,
 }: {
   children: ReactNode;
   lessons?: readonly Lesson[];
+  securityLessons?: readonly Lesson[];
 }) {
+  const allLessons = useMemo(() => [...lessons, ...securityLessons], [lessons, securityLessons]);
   const [state, rawDispatch] = useReducer(reducer, undefined, init);
   const [persisted, setPersisted] = useState(true);
   // Skip writing on mount and when the state was just read from another tab.
@@ -128,8 +136,8 @@ export function ProgressProvider({
 
   const dispatch = useCallback((a: ProgressAction) => rawDispatch(a), []);
   const value = useMemo(
-    () => ({ state, dispatch, lessons, persisted, syncStatus }),
-    [state, dispatch, lessons, persisted, syncStatus],
+    () => ({ state, dispatch, lessons, securityLessons, allLessons, persisted, syncStatus }),
+    [state, dispatch, lessons, securityLessons, allLessons, persisted, syncStatus],
   );
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

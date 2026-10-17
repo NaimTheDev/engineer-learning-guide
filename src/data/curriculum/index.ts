@@ -23,3 +23,9 @@ export const CURRICULUM: readonly Lesson[] = [
   ...weeks40to45,
   ...weeks46to52,
 ].sort((a, b) => a.week - b.week);
+
+export { SECURITY_TRACK } from './security';
+import { SECURITY_TRACK } from './security';
+
+/** Core curriculum plus optional modules: use for lookup, search, and readiness. */
+export const ALL_LESSONS: readonly Lesson[] = [...CURRICULUM, ...SECURITY_TRACK];

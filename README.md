@@ -18,13 +18,15 @@ You never have to decide what to study next. Lessons advance **when you finish t
 | --- | --- |
 | **Today** (dashboard) | Current week and lesson, time remaining, weekly progress, overall progress, a gentle rhythm indicator, the next lesson, and anything else in progress. |
 | **Lessons** | Three steps per lesson: **Learn** (30 min: explanation, examples, vetted resources), **Practice** (60 min: hands-on exercise with starter code, hints, verification, success checklist, notes), and **Explain** (30 min: write it in your own words, then compare against a reference explanation and self-assessment criteria). Comprehension questions have answers you can reveal. |
-| **Curriculum** | All 52 weeks grouped by quarter. Full-text search, filters by track and status, and track summaries. Filters live in the URL, so you can bookmark them. |
+| **Curriculum** | All 52 weeks grouped by quarter, plus the optional **Application Security** track. Full-text search, filters by track and status, and track summaries. Filters live in the URL, so you can bookmark them. |
 | **Netflix readiness** | Two target profiles (full-stack product engineer; senior product UI engineer). Each competency shows its signals, the lessons that build it, a four-level self-assessment, reflection notes, and an evidence log. **It is not an official rubric or score.** |
 | **Settings** | Weekly commitment (30 min light, 2 h standard, 4 h intensive), theme, JSON export/import, and reset with confirmation. |
 
 ### Curriculum shape
 
-Six tracks: **A** Frontend & JavaScript · **B** Backend · **C** Computer Science · **D** System Design · **E** Senior Engineering · **F** Interview Prep.
+Six core tracks: **A** Frontend & JavaScript · **B** Backend · **C** Computer Science · **D** System Design · **E** Senior Engineering · **F** Interview Prep.
+
+Plus one optional module, **G Application Security** (8 lessons, S1–S8): threat modelling, authentication and sessions, authorization and multi-tenant isolation, browser security, secrets and BaaS rules, secure API design, supply chain and CI security, and a security review capstone of this app. It sits alongside the 52 weeks. Doing it never changes which core lesson you're on, and the dashboard shows its progress separately.
 
 | Quarter | Weeks | Focus |
 | --- | --- | --- |
@@ -109,17 +111,24 @@ If you use a custom domain or a `<user>.github.io` user site, set `VITE_BASE: /`
 
 ---
 
-## Your data, backups, and the localStorage limitation
+## Your data: localStorage, Firestore sync, and backups
 
-> **Progress lives only in the browser where you use the app.**
+Everything you do is saved automatically to the browser's `localStorage`: completed steps, checklists, exercise notes, explanations, settings, and readiness evidence. It is also synced to a single Firestore document (`engineeros/state`) so progress follows you between devices:
 
-EngineerOS has no server, accounts, or database. Everything you do is saved automatically to that browser's `localStorage`: completed steps, checklists, exercise notes, explanations, settings, and readiness evidence. This has consequences:
+- Edits are pushed to Firestore about a second after you make them. On load, whichever copy has the newer `updatedAt` wins.
+- If Firestore is unreachable, the app keeps working from `localStorage`. A banner appears if a sync write fails.
+- With two devices editing at the same moment, the last write wins.
 
-- **It does not sync** between devices, between browsers, or between a normal and a private window.
-- **Clearing site data** (or some browser cleanup tools) deletes it.
-- Data is scoped to the site's origin, so a local dev server and the deployed site keep **separate** progress.
+> ⚠️ **Security note: the Firestore rules are currently public.** `firestore.rules` allows anyone to **read** `engineeros/state` and to **overwrite** it with any map. No sign-in is required, and the Firebase project ID ships in the public JavaScript bundle (that is normal for Firebase web apps; the rules are what protect data). In practice, anyone who looks can read your notes, explanations, and evidence, or replace them.
+>
+> Until that changes:
+> - Treat everything you type as public.
+> - Never store confidential employer information.
+> - Export backups regularly.
+>
+> The fix is Google sign-in plus owner-only rules on `users/{uid}`. Security lesson **S5** (Secrets, configuration, and BaaS security rules) walks through it with the Firebase emulator, using this repository's own rules.
 
-**Back up with Export.** Go to **Settings → Export JSON** to download `engineeros-progress-YYYY-MM-DD.json`. To move to another device, open the deployed site there and use **Settings → Import JSON**. Import validates the file, shows a summary, and asks for confirmation before replacing anything. Export after each lesson, or at least monthly.
+**Back up with Export.** Go to **Settings → Export JSON** to download `engineeros-progress-YYYY-MM-DD.json`. Use **Settings → Import JSON** to restore it. Import validates the file, shows a summary, and asks for confirmation before replacing anything.
 
 Other safeguards:
 

@@ -10,6 +10,7 @@ function sampleState(): ProgressState {
   s = progressReducer(s, { type: 'setLessonComplete', slug: 'lesson-1', complete: true });
   s = progressReducer(s, { type: 'setWeekMode', mode: 'intensive' });
   s = progressReducer(s, { type: 'setReadinessLevel', competency: 'databases', level: 2 });
+  s = progressReducer(s, { type: 'setReadinessLevel', competency: 'security', level: 1 });
   s = progressReducer(s, {
     type: 'addEvidence',
     competency: 'databases',

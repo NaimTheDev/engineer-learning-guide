@@ -82,3 +82,13 @@ export function continuePath(lesson: Lesson, lp: LessonProgress | undefined): st
   const firstUndone = STEPS.find((s) => !lp.steps[s]);
   return `/lesson/${lesson.slug}/${firstUndone ?? lp.lastStep}`;
 }
+
+/** Short label: "W05" for core weeks, "S3" for security-module lessons. */
+export function lessonCode(lesson: Lesson): string {
+  return lesson.module === 'security' ? `S${lesson.week}` : `W${String(lesson.week).padStart(2, '0')}`;
+}
+
+/** Long label: "Week 5" or "Security S3". */
+export function lessonLabel(lesson: Lesson): string {
+  return lesson.module === 'security' ? `Security S${lesson.week}` : `Week ${lesson.week}`;
+}

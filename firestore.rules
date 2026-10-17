@@ -2,6 +2,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // Single-user app with no auth: only this one document is reachable.
+    // SECURITY NOTE: these rules are intentionally open for now. Anyone who
+    // knows the project ID (it ships in the public bundle) can read this
+    // document and overwrite it with any map. Don't store confidential data.
+    // Security lesson S5 walks through owner-only rules with sign-in.
     match /engineeros/state {
       allow read: if true;
       allow write: if request.resource.data.keys().hasOnly(['progress', 'savedAt'])

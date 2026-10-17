@@ -44,3 +44,22 @@ export const FIXTURE_LESSONS: Lesson[] = [
   makeLesson(2, { title: 'React rendering', track: 'frontend', topics: ['react', 'profiling'], competencies: ['rendering-performance'] }),
   makeLesson(3, { title: 'API pagination', topics: ['api', 'pagination'], competencies: ['api-design'] }),
 ];
+
+export const SECURITY_FIXTURE: Lesson[] = [
+  makeLesson(1, {
+    slug: 'security-threat-modelling',
+    title: 'Threat modelling',
+    track: 'security',
+    module: 'security',
+    topics: ['stride', 'threat model'],
+    competencies: ['security'],
+  }),
+  makeLesson(2, {
+    slug: 'security-authentication',
+    title: 'Authentication and sessions',
+    track: 'security',
+    module: 'security',
+    topics: ['password hashing'],
+    competencies: ['security'],
+  }),
+];

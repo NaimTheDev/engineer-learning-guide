@@ -6,7 +6,7 @@ import { TrackBadge } from '@/components/lesson/TrackBadge';
 import { PageHeader, ProgressBar, Segmented, Select, TextInput } from '@/components/ui';
 import { TRACKS } from '@/data/tracks';
 import type { Lesson, TrackId } from '@/data/types';
-import { continuePath, filterLessons, quarterOf, type StatusFilter } from '@/lib/curriculum';
+import { continuePath, filterLessons, lessonCode, quarterOf, type StatusFilter } from '@/lib/curriculum';
 import { getLessonStatus, getOverallProgress } from '@/lib/progress';
 import { useProgress } from '@/state/ProgressContext';
 
@@ -21,7 +21,7 @@ const isTrack = (v: string | null): v is TrackId => TRACKS.some((t) => t.id === 
 const isStatus = (v: string | null): v is StatusFilter => STATUS_OPTIONS.some((s) => s.value === v);
 
 export default function CurriculumPage() {
-  const { state, lessons } = useProgress();
+  const { state, lessons, securityLessons } = useProgress();
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const trackParam = params.get('track');
@@ -37,6 +37,11 @@ export default function CurriculumPage() {
   };
 
   const results = useMemo(() => filterLessons(lessons, state, { query, track, status }), [lessons, state, query, track, status]);
+  const securityResults = useMemo(
+    () => filterLessons(securityLessons, state, { query, track, status }),
+    [securityLessons, state, query, track, status],
+  );
+  const securityDone = securityLessons.filter((l) => state.lessons[l.slug]?.completedAt).length;
   const overall = getOverallProgress(lessons, state);
   const filtering = Boolean(query) || track !== 'all' || status !== 'all';
 
@@ -54,7 +59,7 @@ export default function CurriculumPage() {
       <PageHeader
         eyebrow={`${overall.completed} of ${overall.total} complete`}
         title="Curriculum"
-        description="52 weeks across six tracks, sequenced by prerequisites. Lessons advance when you finish them, never by date."
+        description={`${lessons.length} weeks across the core tracks, sequenced by prerequisites, plus an optional security module. Lessons advance when you finish them, never by date.`}
       />
 
       <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center">
@@ -85,7 +90,7 @@ export default function CurriculumPage() {
       {filtering && (
         <div className="mb-4 flex items-center justify-between text-[13px] text-muted">
           <span aria-live="polite">
-            {results.length} lesson{results.length === 1 ? '' : 's'}
+            {results.length + securityResults.length} lesson{results.length + securityResults.length === 1 ? '' : 's'}
           </span>
           <button
             type="button"
@@ -97,7 +102,7 @@ export default function CurriculumPage() {
         </div>
       )}
 
-      {results.length === 0 ? (
+      {results.length === 0 && securityResults.length === 0 ? (
         <div className="rounded-xl border border-dashed border-line px-6 py-14 text-center">
           <p className="text-[15px] text-fg">No lessons match.</p>
           <p className="mt-1 text-[13.5px] text-muted">Try a broader term like “cache”, “react”, or “sql”.</p>
@@ -121,39 +126,38 @@ export default function CurriculumPage() {
                   <ProgressBar value={all.length ? (done / all.length) * 100 : 0} label={`Quarter ${q + 1} progress`} className="w-24" />
                 </div>
                 <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
-                  {items.map((l) => {
-                    const lp = state.lessons[l.slug];
-                    const st = getLessonStatus(lp);
-                    return (
-                      <li key={l.slug}>
-                        <Link
-                          to={st === 'not-started' ? `/lesson/${l.slug}/learn` : continuePath(l, lp)}
-                          className="flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-subtle/60 sm:items-center"
-                        >
-                          <span className="mt-0.5 sm:mt-0">
-                            <StatusIcon status={st} />
-                          </span>
-                          <span className="w-9 shrink-0 pt-px font-mono text-[12px] text-faint sm:pt-0">
-                            W{String(l.week).padStart(2, '0')}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-[14.5px] font-medium leading-snug text-fg">{l.title}</span>
-                            <span className="mt-1 flex flex-wrap items-center gap-1.5 sm:hidden">
-                              <TrackBadge track={l.track} />
-                            </span>
-                            <span className="mt-0.5 hidden truncate text-[12.5px] text-faint sm:block">{l.topics.join(' · ')}</span>
-                          </span>
-                          <span className="hidden shrink-0 sm:block">
-                            <TrackBadge track={l.track} />
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
+                  {items.map((l) => (
+                    <LessonRow key={l.slug} lesson={l} />
+                  ))}
                 </ul>
               </section>
             );
           })}
+
+          {securityResults.length > 0 && (
+            <section aria-labelledby="track-g">
+              <div className="mb-3 flex items-end justify-between gap-4">
+                <div>
+                  <h2 id="track-g" className="text-[15px] font-semibold text-fg">
+                    Track G · Application Security <span className="font-normal text-faint">(optional)</span>
+                  </h2>
+                  <p className="text-[12.5px] text-faint">
+                    {securityLessons.length} lessons alongside the core path · {securityDone}/{securityLessons.length} done
+                  </p>
+                </div>
+                <ProgressBar
+                  value={securityLessons.length ? (securityDone / securityLessons.length) * 100 : 0}
+                  label="Security track progress"
+                  className="w-24"
+                />
+              </div>
+              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+                {securityResults.map((l) => (
+                  <LessonRow key={l.slug} lesson={l} />
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       )}
 
@@ -161,7 +165,7 @@ export default function CurriculumPage() {
         <h2 className="text-[15px] font-semibold text-fg">Tracks</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {TRACKS.map((t) => {
-            const all = lessons.filter((l) => l.track === t.id);
+            const all = [...lessons, ...securityLessons].filter((l) => l.track === t.id);
             const done = all.filter((l) => state.lessons[l.slug]?.completedAt).length;
             return (
               <button
@@ -184,5 +188,34 @@ export default function CurriculumPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+function LessonRow({ lesson: l }: { lesson: Lesson }) {
+  const { state } = useProgress();
+  const lp = state.lessons[l.slug];
+  const st = getLessonStatus(lp);
+  return (
+    <li>
+      <Link
+        to={st === 'not-started' ? `/lesson/${l.slug}/learn` : continuePath(l, lp)}
+        className="flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-subtle/60 sm:items-center"
+      >
+        <span className="mt-0.5 sm:mt-0">
+          <StatusIcon status={st} />
+        </span>
+        <span className="w-9 shrink-0 pt-px font-mono text-[12px] text-faint sm:pt-0">{lessonCode(l)}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14.5px] font-medium leading-snug text-fg">{l.title}</span>
+          <span className="mt-1 flex flex-wrap items-center gap-1.5 sm:hidden">
+            <TrackBadge track={l.track} />
+          </span>
+          <span className="mt-0.5 hidden truncate text-[12.5px] text-faint sm:block">{l.topics.join(' · ')}</span>
+        </span>
+        <span className="hidden shrink-0 sm:block">
+          <TrackBadge track={l.track} />
+        </span>
+      </Link>
+    </li>
   );
 }

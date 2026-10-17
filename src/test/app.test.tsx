@@ -6,12 +6,12 @@ import { AppRoutes } from '@/App';
 import { STORAGE_KEYS } from '@/lib/storage';
 import { ProgressProvider } from '@/state/ProgressContext';
 import { ThemeProvider } from '@/state/ThemeContext';
-import { FIXTURE_LESSONS } from './fixtures';
+import { FIXTURE_LESSONS, SECURITY_FIXTURE } from './fixtures';
 
 function renderApp(path = '/') {
   return render(
     <ThemeProvider>
-      <ProgressProvider lessons={FIXTURE_LESSONS}>
+      <ProgressProvider lessons={FIXTURE_LESSONS} securityLessons={SECURITY_FIXTURE}>
         <MemoryRouter initialEntries={[path]}>
           <AppRoutes />
         </MemoryRouter>
@@ -108,6 +108,7 @@ describe('curriculum page', () => {
     renderApp('/curriculum');
     const list = () => screen.getAllByRole('list')[0]!;
     expect(within(list()).getAllByRole('link')).toHaveLength(3);
+    expect(screen.getByRole('heading', { name: /track g · application security/i })).toBeInTheDocument();
     await user.type(screen.getByRole('searchbox', { name: /search lessons/i }), 'pagination');
     expect(within(list()).getAllByRole('link')).toHaveLength(1);
     expect(screen.getByText('API pagination')).toBeInTheDocument();
@@ -161,5 +162,33 @@ describe('settings', () => {
     await user.type(within(dialog).getByLabelText(/type reset/i), 'reset');
     await user.click(confirm);
     expect(stored().lessons).toEqual({});
+  });
+});
+
+describe('security track', () => {
+  it('renders a security lesson with its module label', () => {
+    renderApp('/lesson/security-threat-modelling/learn');
+    expect(screen.getByRole('heading', { level: 1, name: 'Threat modelling' })).toBeInTheDocument();
+    expect(screen.getByText('Security S1')).toBeInTheDocument();
+  });
+
+  it('completing a security lesson does not move the core current lesson', async () => {
+    const user = userEvent.setup();
+    renderApp('/lesson/security-threat-modelling/explain');
+    await user.click(screen.getByRole('button', { name: /^complete lesson$/i }));
+    expect(screen.getByRole('link', { name: /next: security s2/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: /back to today/i }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Postgres indexes' })).toBeInTheDocument();
+    expect(screen.getByText('Authentication and sessions')).toBeInTheDocument();
+  });
+
+  it('the track G filter shows only security lessons', async () => {
+    const user = userEvent.setup();
+    renderApp('/curriculum');
+    await user.selectOptions(screen.getByRole('combobox', { name: /filter by track/i }), 'security');
+    expect(screen.queryByText('Postgres indexes')).not.toBeInTheDocument();
+    expect(screen.getByText('Threat modelling')).toBeInTheDocument();
+    expect(screen.getByText('Authentication and sessions')).toBeInTheDocument();
   });
 });

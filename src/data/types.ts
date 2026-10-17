@@ -4,7 +4,10 @@
  * `<RichText>`: `inline code`, **bold**, and [link text](https://url).
  */
 
-export type TrackId = 'frontend' | 'backend' | 'cs' | 'system-design' | 'senior' | 'interview';
+export type TrackId = 'frontend' | 'backend' | 'cs' | 'system-design' | 'senior' | 'interview' | 'security';
+
+/** Optional modules that sit alongside the 52-week core sequence. */
+export type ModuleId = 'security';
 
 export type CompetencyId =
   | 'js-ts'
@@ -20,7 +23,8 @@ export type CompetencyId =
   | 'production-reliability'
   | 'feature-ownership'
   | 'technical-communication'
-  | 'cs-fundamentals';
+  | 'cs-fundamentals'
+  | 'security';
 
 export type ResourceKind = 'docs' | 'article' | 'book' | 'video' | 'course' | 'practice' | 'tool';
 
@@ -69,8 +73,13 @@ export interface ComprehensionQuestion {
 }
 
 export interface Lesson {
-  /** 1–52, unique, defines sequence. */
+  /**
+   * Core lessons: 1–52, unique, defines sequence. Module lessons: position
+   * within the module (1–N).
+   */
   week: number;
+  /** Set for optional module lessons; absent for the 52-week core. */
+  module?: ModuleId;
   /** URL-safe, unique. */
   slug: string;
   title: string;

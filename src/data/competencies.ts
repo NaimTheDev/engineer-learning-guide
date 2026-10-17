@@ -177,6 +177,17 @@ export const COMPETENCIES: Competency[] = [
     ],
     profiles: ['fullstack', 'product-ui'],
   },
+  {
+    id: 'security',
+    name: 'Application security',
+    description: 'Builds secure by default: models threats, gets authn/authz right, protects the browser, secrets, APIs, and the supply chain.',
+    signals: [
+      'Threat-models a feature before building it and names the top risks',
+      'Enforces authorization server-side (or in database/BaaS rules), never only in the UI',
+      'Spots injection, IDOR, and secret-handling issues in code review',
+    ],
+    profiles: ['fullstack', 'product-ui'],
+  },
 ];
 
 const byId = new Map(COMPETENCIES.map((c) => [c.id, c]));

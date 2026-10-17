@@ -6,7 +6,7 @@ import { Badge, Button, Card, PageHeader, Segmented, Select, TextArea, TextInput
 import { COMPETENCIES, PROFILES } from '@/data/competencies';
 import type { Competency, ProfileId } from '@/data/types';
 import { cn } from '@/lib/cn';
-import { lessonsForCompetency } from '@/lib/curriculum';
+import { lessonCode, lessonsForCompetency } from '@/lib/curriculum';
 import {
   emptyReadinessEntry,
   getLessonStatus,
@@ -108,9 +108,9 @@ export default function ReadinessPage() {
 }
 
 function CompetencyCard({ competency }: { competency: Competency }) {
-  const { state, dispatch, lessons } = useProgress();
+  const { state, dispatch, allLessons } = useProgress();
   const entry = state.readiness[competency.id] ?? emptyReadinessEntry();
-  const supporting = lessonsForCompetency(lessons, competency.id);
+  const supporting = lessonsForCompetency(allLessons, competency.id);
   const done = supporting.filter((l) => state.lessons[l.slug]?.completedAt).length;
   const [adding, setAdding] = useState(false);
   const notesId = useId();
@@ -181,7 +181,7 @@ function CompetencyCard({ competency }: { competency: Competency }) {
                   className="-mx-1.5 flex items-center gap-2 rounded-md px-1.5 py-1 text-[13.5px] text-muted transition-colors hover:bg-subtle hover:text-fg"
                 >
                   <StatusIcon status={getLessonStatus(state.lessons[l.slug])} className="h-3.5 w-3.5" />
-                  <span className="w-8 shrink-0 font-mono text-[11.5px] text-faint">W{l.week}</span>
+                  <span className="w-8 shrink-0 font-mono text-[11.5px] text-faint">{lessonCode(l)}</span>
                   <span className="truncate">{l.title}</span>
                 </Link>
               </li>

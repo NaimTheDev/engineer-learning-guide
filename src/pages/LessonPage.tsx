@@ -10,7 +10,7 @@ import { Badge, Button, ButtonLink, Card, CheckItem, ProgressBar, RichText, Sect
 import { getCompetency } from '@/data/competencies';
 import type { Lesson } from '@/data/types';
 import { cn } from '@/lib/cn';
-import { getAdjacentLessons, getLessonBySlug } from '@/lib/curriculum';
+import { getAdjacentLessons, getLessonBySlug, lessonLabel } from '@/lib/curriculum';
 import {
   emptyLessonProgress,
   formatMinutes,
@@ -36,8 +36,8 @@ function isStep(s: string | undefined): s is StepId {
 
 export default function LessonPage() {
   const { slug, step } = useParams();
-  const { lessons } = useProgress();
-  const lesson = getLessonBySlug(lessons, slug);
+  const { allLessons } = useProgress();
+  const lesson = getLessonBySlug(allLessons, slug);
 
   if (!lesson) {
     return (
@@ -55,7 +55,9 @@ export default function LessonPage() {
 }
 
 function LessonView({ lesson, step }: { lesson: Lesson; step: StepId }) {
-  const { state, dispatch, lessons } = useProgress();
+  const { state, dispatch, lessons: core, securityLessons } = useProgress();
+  // Previous/next and "next unfinished" stay within the lesson's own sequence.
+  const lessons = lesson.module === 'security' ? securityLessons : core;
   const navigate = useNavigate();
   const lp = state.lessons[lesson.slug];
   const p = lp ?? emptyLessonProgress();
@@ -93,8 +95,8 @@ function LessonView({ lesson, step }: { lesson: Lesson; step: StepId }) {
             <Link
               to={`/lesson/${prev.slug}/learn`}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-faint transition-colors hover:bg-subtle hover:text-fg"
-              aria-label={`Previous lesson: Week ${prev.week}, ${prev.title}`}
-              title={`Week ${prev.week}`}
+              aria-label={`Previous lesson: ${lessonLabel(prev)}, ${prev.title}`}
+              title={lessonLabel(prev)}
             >
               <ChevronLeft className="h-4 w-4" />
             </Link>
@@ -103,8 +105,8 @@ function LessonView({ lesson, step }: { lesson: Lesson; step: StepId }) {
             <Link
               to={`/lesson/${next.slug}/learn`}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-faint transition-colors hover:bg-subtle hover:text-fg"
-              aria-label={`Next lesson: Week ${next.week}, ${next.title}`}
-              title={`Week ${next.week}`}
+              aria-label={`Next lesson: ${lessonLabel(next)}, ${next.title}`}
+              title={lessonLabel(next)}
             >
               <ChevronRight className="h-4 w-4" />
             </Link>
@@ -114,7 +116,7 @@ function LessonView({ lesson, step }: { lesson: Lesson; step: StepId }) {
 
       <header className="mb-8">
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-faint">
-          <span className="font-medium text-muted">Week {lesson.week}</span>
+          <span className="font-medium text-muted">{lessonLabel(lesson)}</span>
           <TrackBadge track={lesson.track} />
           <span className="inline-flex items-center gap-1">
             <Clock className="h-3.5 w-3.5" aria-hidden /> {formatMinutes(totalMinutes)}
@@ -220,7 +222,7 @@ function LessonView({ lesson, step }: { lesson: Lesson; step: StepId }) {
                     <div className="mt-4 flex flex-wrap gap-2">
                       {nextIncomplete && (
                         <ButtonLink to={`/lesson/${nextIncomplete.slug}/learn`} variant="primary">
-                          Next: Week {nextIncomplete.week} <ArrowRight className="h-4 w-4" aria-hidden />
+                          Next: {lessonLabel(nextIncomplete)} <ArrowRight className="h-4 w-4" aria-hidden />
                         </ButtonLink>
                       )}
                       <ButtonLink to="/">Back to Today</ButtonLink>

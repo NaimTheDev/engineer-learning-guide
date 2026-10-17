@@ -1,10 +1,10 @@
-import { ArrowRight, Check, Clock, Feather, Flame, Layers, Zap } from 'lucide-react';
+import { ArrowRight, Check, Clock, Feather, Flame, Layers, ShieldCheck, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { StatusIcon } from '@/components/lesson/StatusIcon';
 import { TrackBadge } from '@/components/lesson/TrackBadge';
 import { ButtonLink, Card, ProgressBar, ProgressRing, RichText, SectionLabel } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { continuePath, messageFor, quarterOf } from '@/lib/curriculum';
+import { continuePath, lessonCode, messageFor, quarterOf } from '@/lib/curriculum';
 import {
   formatMinutes,
   getCurrentLesson,
@@ -243,6 +243,8 @@ export default function Dashboard() {
               </Link>
             </Card>
           )}
+
+          <SecurityTrackCard />
         </div>
       </div>
 
@@ -267,5 +269,37 @@ export default function Dashboard() {
         </section>
       )}
     </div>
+  );
+}
+
+/** The optional security module: visible progress, never part of the core "current lesson". */
+function SecurityTrackCard() {
+  const { state, securityLessons } = useProgress();
+  if (!securityLessons.length) return null;
+  const done = securityLessons.filter((l) => state.lessons[l.slug]?.completedAt).length;
+  const next = getCurrentLesson(securityLessons, state);
+  return (
+    <Card className="p-5">
+      <div className="flex items-center justify-between">
+        <SectionLabel>Security track</SectionLabel>
+        <span className="font-mono text-[12px] text-faint">
+          {done}/{securityLessons.length}
+        </span>
+      </div>
+      <ProgressBar value={(done / securityLessons.length) * 100} label="Security track progress" tone="accent" className="mt-3" />
+      {next ? (
+        <Link to={continuePath(next, state.lessons[next.slug])} className="group mt-3 flex items-start gap-2.5">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-faint" aria-hidden />
+          <span className="min-w-0">
+            <span className="block text-[12px] text-faint">Optional · {lessonCode(next)}</span>
+            <span className="block text-[14px] font-medium leading-snug text-fg group-hover:underline group-hover:decoration-faint group-hover:underline-offset-2">
+              {next.title}
+            </span>
+          </span>
+        </Link>
+      ) : (
+        <p className="mt-3 text-[13px] text-success">All security lessons complete.</p>
+      )}
+    </Card>
   );
 }

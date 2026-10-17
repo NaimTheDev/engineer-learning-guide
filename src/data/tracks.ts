@@ -49,6 +49,14 @@ export const TRACKS: Track[] = [
     description:
       'Practical coding exercises, frontend and backend system design, behavioral stories, and selective algorithm practice.',
   },
+  {
+    id: 'security',
+    letter: 'G',
+    name: 'Application Security',
+    short: 'Security',
+    description:
+      'Optional module: threat modelling, authentication, authorization, browser security, secrets and BaaS rules, secure APIs, supply chain, and security review.',
+  },
 ];
 
 const byId = new Map(TRACKS.map((t) => [t.id, t]));

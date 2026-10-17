@@ -123,7 +123,9 @@ export default function CurriculumPage() {
                       Weeks {q * 13 + 1}–{Math.min((q + 1) * 13, lessons.length)} · {done}/{all.length} done
                     </p>
                   </div>
-                  <ProgressBar value={all.length ? (done / all.length) * 100 : 0} label={`Quarter ${q + 1} progress`} className="w-24" />
+                  <div className="w-24 shrink-0">
+                    <ProgressBar value={all.length ? (done / all.length) * 100 : 0} label={`Quarter ${q + 1} progress`} />
+                  </div>
                 </div>
                 <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
                   {items.map((l) => (
@@ -145,11 +147,12 @@ export default function CurriculumPage() {
                     {securityLessons.length} lessons alongside the core path · {securityDone}/{securityLessons.length} done
                   </p>
                 </div>
-                <ProgressBar
-                  value={securityLessons.length ? (securityDone / securityLessons.length) * 100 : 0}
-                  label="Security track progress"
-                  className="w-24"
-                />
+                <div className="w-24 shrink-0">
+                  <ProgressBar
+                    value={securityLessons.length ? (securityDone / securityLessons.length) * 100 : 0}
+                    label="Security track progress"
+                  />
+                </div>
               </div>
               <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
                 {securityResults.map((l) => (

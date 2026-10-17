@@ -83,7 +83,7 @@ export default function Dashboard() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         {/* This week */}
-        <Card className="flex flex-col overflow-hidden">
+        <Card className="flex flex-col self-start overflow-hidden">
           <div className="flex-1 p-5 sm:p-7">
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-faint">
               <span className="font-medium text-muted">This week</span>

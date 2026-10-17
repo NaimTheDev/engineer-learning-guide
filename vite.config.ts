@@ -20,6 +20,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('/src/data/curriculum/security')) return 'curriculum-security';
           if (id.includes('/src/data/curriculum/')) return 'curriculum';
           if (id.includes('node_modules')) return 'vendor';
         },

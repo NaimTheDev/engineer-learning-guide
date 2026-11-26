@@ -18,6 +18,8 @@ export const weeks20to26: Lesson[] = [
       'SQL injection',
       'review comments',
       'conventional comments',
+      'agentic development',
+      'reviewing AI-generated code',
     ],
     objective:
       "By the end you can review a realistic pull request in a fixed order (intent, correctness, security, data, operability, tests, style), find the bugs that matter, and write comments that are prioritised, specific and kind.",
@@ -29,6 +31,7 @@ export const weeks20to26: Lesson[] = [
       "Security issues are usually about identity and trust boundaries rather than clever exploits. If a handler takes `userId` from the request body instead of the authenticated session, any client can act as any user; this is the single most common serious bug in CRUD endpoints. Anything interpolated into SQL must be parameterised, and identifiers that cannot be parameterised (column names in ORDER BY) must be checked against an allowlist. Also ask what the response leaks: returning `SELECT *` from a check-ins table can expose other users' precise coordinates, which for a location app is a privacy incident, not a nit.",
       "How you write the comment matters as much as what you find. Label severity so the author knows what blocks merge: a common convention ([Conventional Comments](https://conventionalcomments.org/)) uses prefixes such as `issue (blocking):`, `suggestion:`, `question:` and `nit:`. A good blocking comment states the problem, a concrete failure scenario, and a suggested direction: 'If the user double-taps, both requests pass the SELECT before either INSERTs, so they get two check-ins and 20 points. A unique index on (user_id, cafe_id, checkin_date) plus ON CONFLICT DO NOTHING makes the database the arbiter.' Ask questions when you are unsure ('Were check-ins meant to be limited to opening hours? `opens_at` is selected but unused.') rather than asserting. Comment on the code, not the person.",
       "Finally, own the scope of your review. Large PRs get worse reviews, so it is legitimate to ask for a split. Approve with comments when the remaining items are genuinely non-blocking, and say so explicitly. Summarise at the top: the two or three things that must change, what you did not review (for example 'I did not check the iOS client change'), and something specific that was done well. A reviewer who leaves forty unranked comments has transferred their prioritisation work to the author; a reviewer who leaves four ranked ones has done the job.",
+      "**Reviewing agent-written code.** More and more PRs are drafted by an AI coding agent, and they need a different kind of attention, not less. Agent output is fluent: it compiles, it is consistently formatted, and it reads like it was written by someone who knew the codebase. That surface polish is exactly what lowers a reviewer's guard. The failures cluster in predictable places: an **invented or outdated API** (a method that does not exist in your version of the library), a **missing check that the prompt never mentioned** (the agent implemented 'check in to a café' but not 'only once per day', or took `userId` from the body because the example it pattern-matched did), **tests that assert what the code does rather than what it should do**, and **scope creep** (a 'small fix' that also reformats three files and changes a shared helper). Review agent PRs with the same passes, and add three habits: insist the diff is small and single-purpose, ask for evidence (which tests were run, and their output) rather than trusting a summary that says 'all tests pass', and read the tests first, because a weak test suite is how a wrong implementation gets a green tick. Whoever opens the PR, human or agent, the engineer who merges it owns it.",
     ],
     examples: [
       {
@@ -115,6 +118,7 @@ Not reviewed: the loyalty service internals.`,
       "`NaN` makes every comparison false, so validation guards written as 'reject if too big' silently pass on missing input.",
       "Label severity and give a concrete failure scenario for every blocking comment.",
       "Summarise at the top: what blocks, what you did not review, what was done well.",
+      "Agent-written PRs get the same passes plus three habits: keep diffs small, ask for test evidence, and read the tests first; whoever merges owns the code.",
     ],
     prerequisites: [
       'Comfortable reading Express/Node handlers and SQL',
@@ -122,6 +126,13 @@ Not reviewed: the loyalty service internals.`,
     ],
     prerequisiteWeeks: [3, 7, 16],
     resources: [
+      {
+        title: 'Claude Code: Best practices for agentic coding (Anthropic)',
+        url: 'https://www.anthropic.com/engineering/claude-code-best-practices',
+        kind: 'article',
+        note: 'Read the sections on giving the agent context, the explore-plan-code-commit workflow, and test-driven workflows. Note how each one makes the resulting diff easier to review and verify.',
+        minutes: 12,
+      },
       {
         title: "Google Engineering Practices: How to do a code review",
         url: 'https://google.github.io/eng-practices/review/',
@@ -340,6 +351,7 @@ await pool.end();`,
       'Run the race script, implement the unique-constraint fix, and add a test that fires 10 concurrent check-ins and asserts exactly one row and 10 points.',
       'Pick a real merged PR from an open-source project you use, review it with the same passes, and compare your findings with the comments the maintainers actually left.',
       'Rewrite the GET endpoint with an allowlisted sort, a privacy-safe response shape, and cursor pagination from week 3.',
+      'Agentic review drill: give an AI coding agent a one-paragraph task ("add a once-per-day check-in rule to POST /checkins") without mentioning auth or races. Review its diff with this week\'s passes, write Conventional Comments for what it got wrong, and note which issues a better task description (constraints, existing tests to pass) would have prevented.',
     ],
     minutes: { learn: 30, practice: 60, explain: 30 },
     competencies: ['technical-communication', 'backend-services', 'production-reliability', 'feature-ownership'],

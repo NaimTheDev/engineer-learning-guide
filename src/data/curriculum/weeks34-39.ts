@@ -19,6 +19,8 @@ export const weeks34to39: Lesson[] = [
       'retry budget',
       'idempotency',
       'circuit breaker',
+      'agentic development',
+      'agent loops and tool calls',
     ],
     objective:
       'By the end you can build and justify a client that calls a flaky dependency safely: a hard timeout, retries only on retryable failures, exponential backoff with full jitter, a retry budget, and a circuit breaker.',
@@ -31,6 +33,7 @@ export const weeks34to39: Lesson[] = [
       'Retries multiply. If your API retries 3 times, and the service it calls also retries 3 times against its database, one user request can become 16 database attempts during an incident, precisely when the database is overloaded. Two defences: retry at **one layer only** (usually the one closest to the user that knows the overall deadline), and use a **retry budget**. A budget caps retries as a fraction of normal traffic, for example "retries may be at most 10% of requests in the last 10 seconds". When the dependency is healthy, almost no retries happen and the budget is irrelevant; when it is failing broadly, the budget stops retries from tripling load. Also carry a **deadline** through the call: once the overall budget is spent, stop retrying even if attempts remain.',
       'A **circuit breaker** handles the case where the dependency is not blipping but down. It watches recent outcomes and has three states. **Closed**: calls go through, failures are counted. When failures cross a threshold (say 5 consecutive, or 50% of the last 20), it trips to **Open**: calls fail immediately without touching the network, which protects the dependency and gives your users a fast fallback instead of a 5-second spinner. After a cooldown it moves to **Half-open** and lets a single probe through; success closes the circuit, failure reopens it. The breaker’s value is in fast failure plus a planned fallback: NearBrew can show cached café photos or a placeholder rather than an error page. Martin Fowler’s "CircuitBreaker" article is the classic short description.',
       'These pieces compose in a specific order, from the outside in: deadline for the whole operation, circuit breaker check, then per-attempt timeout, then classify the result, then if retryable and budget allows, sleep with full jitter and loop. Getting the order wrong creates real bugs: a breaker inside the retry loop will be hit once per attempt and trip faster than intended; a per-attempt timeout larger than the overall deadline means the deadline is fiction. In interviews and design reviews, being able to say "we time out at 800 ms because the p99 is 300 ms and our endpoint budget is 2 s, we retry twice with full jitter only on 503/timeout, writes carry an idempotency key, and a breaker serves cached data when the service is down" is a strong senior signal.',
+      '**The same rules apply to LLM agents.** An agent is a loop: call the model, the model asks for one or more **tool calls** (search cafés, check availability, create a reservation), your code runs them and feeds the results back, and you repeat until the model gives a final answer. In practice that makes the agent a client of two flaky dependencies at once: the model API (slow, rate-limited with 429s, occasionally overloaded) and every tool behind it. Everything from this week carries over, with three additions. First, **budget the loop**, not just the call: cap the number of steps, total tokens and wall-clock time, because a confused model will happily call the same tool forever and each step costs money. Second, the model can repeat a call after a timeout or a lost response just like a retrying client can, so **every side-effecting tool must be idempotent** (`createReservation` takes an idempotency key derived from the conversation and the step, not a fresh UUID each time). Third, **a tool failure is data, not an exception**: return a structured error ("503 from availability service, retry later") to the model so it can choose another path, and keep the hard limits in your code, where the model cannot talk its way past them.',
     ],
     examples: [
       {
@@ -65,6 +68,7 @@ export function fullJitterDelay(attempt: number, baseMs = 100, capMs = 5_000): n
       'Use exponential backoff with full jitter to avoid synchronized retry storms.',
       'Retries multiply across layers; retry at one layer and enforce a retry budget and an overall deadline.',
       'A circuit breaker turns a dead dependency into fast failure plus a fallback, and probes for recovery in half-open state.',
+      'An LLM agent loop is a client of flaky dependencies: budget steps, tokens and time in code, make side-effecting tools idempotent, and return tool failures to the model as data.',
     ],
     prerequisites: [
       'Comfortable with async/await and Promises in TypeScript',
@@ -102,6 +106,13 @@ export function fullJitterDelay(attempt: number, baseMs = 100, capMs = 5_000): n
         note: 'Skim the sections on retries and latency/deadlines; notice how retries amplify load during overload.',
         minutes: 10,
         verify: true,
+      },
+      {
+        title: 'Building effective agents (Anthropic)',
+        url: 'https://www.anthropic.com/engineering/building-effective-agents',
+        kind: 'article',
+        note: 'Read the distinction between workflows and agents, and the "Agents" section on stopping conditions and guardrails. Map each control point to this week: step caps are a retry budget, tool errors are classified failures.',
+        minutes: 12,
       },
     ],
     exercise: {
@@ -262,6 +273,7 @@ export async function fetchWithRetry(url: string, opts: RetryOptions): Promise<R
       'Add idempotency keys: make the flaky server accept `POST /checkins` with an `Idempotency-Key` header, randomly drop the response after writing, and prove retries create exactly one check-in.',
       'Write property-style tests for `fullJitterDelay` with an injected random function: delays are always within [0, min(cap, base·2^n)).',
       'Turn the breaker into a rolling-window failure-rate breaker (e.g. trip at 50% failures over the last 20 calls, minimum 10 calls) and compare behaviour with the consecutive-failure version.',
+      'Agent loop drill: write `runAgent(model, tools, { maxSteps, deadlineMs })` where `model` is a scripted fake that returns tool calls, including a repeated `createReservation` call and a call to a tool that times out. Prove the loop stops at `maxSteps`, returns the timeout to the model as a structured error, and that the idempotency key means the repeated call creates exactly one reservation.',
     ],
     minutes: { learn: 30, practice: 60, explain: 30 },
     competencies: ['production-reliability', 'system-design', 'backend-services', 'js-ts'],
@@ -286,6 +298,8 @@ export async function fetchWithRetry(url: string, opts: RetryOptions): Promise<R
       'contract tests',
       'test doubles',
       'flaky tests',
+      'agentic development',
+      'LLM evals',
     ],
     objective:
       'By the end you can design a test plan for a real feature that puts each risk at the cheapest test level that can catch it, and explain why you did not test some things.',
@@ -298,6 +312,8 @@ export async function fetchWithRetry(url: string, opts: RetryOptions): Promise<R
       '**End-to-end tests** drive the real system the way a user does (Playwright or Cypress in a browser, Detox or Maestro on mobile). They are the only tests that prove the critical journeys work: sign up, search nearby cafés, check in, book a slot, pay. They are also the slowest and flakiest because they include timing, network and environment. Keep them few and focused on revenue- or trust-critical paths, make them deterministic (seeded data, no sleeping for fixed times, wait for UI state instead), and quarantine and fix flaky tests quickly, because a suite that is "usually red" teaches everyone to ignore red.',
       '**Contract tests** protect the boundary between independently deployed services or between a mobile app and its API. Instead of spinning up both sides, the consumer records the requests it makes and the response shapes it relies on (consumer-driven contracts, as popularised by Pact), and the provider’s CI verifies it still satisfies them. This connects directly to week 32’s API evolution: a contract test is how you know a "harmless" field rename would break the NearBrew iOS build that is still in users’ pockets. A lighter-weight version is validating responses against an OpenAPI or JSON Schema in the provider’s tests.',
       'The output of this week is a habit: for each feature, list the risks, then place each at the cheapest level that can catch it, and write down what you are deliberately not testing and why. "We don’t E2E-test the café photo carousel because a regression is low impact and visible in QA; we do integration-test the booking query because a double booking is a support incident and a refund." That sentence is what reviewers and interviewers want to hear. Coverage percentage is a weak proxy; mutation testing or "would this test fail if I broke the line?" is a much better question.',
+      '**Tests are the contract you hand a coding agent.** An AI coding agent works best against an executable definition of done: write (or ask it to write, then review) the failing tests first, commit them, and then let the agent implement until they pass, without being allowed to edit them. A good test plan is the best prompt you can give an agent, because it states the risks and edge cases explicitly instead of hoping the model guesses them. The flip side: an agent that writes both the code and the tests will produce tests that agree with its own misunderstanding, so review agent-written tests for what they *should* assert, not just whether they are green.',
+      '**Evals are tests for LLM features.** When a feature calls a model (summarise café reviews, a booking assistant that calls tools), the output is not deterministic, so `expect(output).toBe(...)` breaks. An **eval** is a dataset of realistic inputs plus a way to grade each output, run as a regression suite on every prompt or model change. Grade with the cheapest check that works, in the same spirit as the test pyramid: **code-based assertions** first (valid JSON, the right tool was called with the right arguments, the summary mentions no café that was not in the input, it is under 280 characters), then **LLM-as-judge** with a written rubric for qualities code cannot check (is it fair to negative reviews?), and periodic **human review** to keep the judge honest. Track a pass rate rather than all-or-nothing, and add every production failure you find as a new eval case, just as you would add a regression test for a bug.',
     ],
     examples: [
       {
@@ -320,6 +336,7 @@ Heart icon animation timing                     Not tested    Low impact, visual
       'Keep E2E tests few, deterministic, and focused on critical journeys; fix or quarantine flakes fast.',
       'Contract tests protect independently deployed consumers, especially mobile apps on old versions.',
       'Write down what you deliberately are not testing and why.',
+      'Give coding agents failing tests as the definition of done; for LLM features, use evals: a dataset, cheap code checks first, rubric judges second, tracked as a pass rate.',
     ],
     prerequisites: [
       'Has written Jest/Vitest tests and used React Testing Library',
@@ -353,8 +370,16 @@ Heart icon animation timing                     Not tested    Low impact, visual
         title: 'Playwright: Best Practices',
         url: 'https://playwright.dev/docs/best-practices',
         kind: 'docs',
-        note: 'Read the sections on testing user-visible behaviour, isolation and locators; these are the main defences against flakiness.',
+        note: 'Read the sections on testing user-visible behaviour, isolation and locators; these are the main defencesagainst flakiness.',
         minutes: 6,
+        verify: true,
+      },
+      {
+        title: 'Your AI Product Needs Evals (Hamel Husain)',
+        url: 'https://hamel.dev/blog/posts/evals/',
+        kind: 'article',
+        note: 'Read the levels of evaluation (unit-test-style assertions, human and model grading, A/B tests). Compare them to the test pyramid: cheap, frequent checks at the bottom.',
+        minutes: 12,
         verify: true,
       },
     ],
@@ -468,6 +493,8 @@ export function availableSlots(
       'Add a contract check: validate the reservation API response against a JSON Schema in the provider test, then rename a field and watch it fail.',
       'Write the Playwright happy-path test for real against your local Vite app and measure its runtime vs the rest of the suite.',
       'Find a test in your own work codebase that asserts implementation details and rewrite it to test behaviour.',
+      'Eval drill: write 10 eval cases for a "summarise this café\'s reviews in one sentence" feature (include a café with only negative reviews, one with an injected instruction in a review, and one with no reviews). For each, write a code-based check where possible and a one-line rubric where not. Run them against any model you have access to, or grade hand-written outputs, and record the pass rate.',
+      'Agent TDD drill: commit the failing slot-overlap tests from the exercise first, then ask an AI coding agent to implement `slots.ts` without editing the tests. Note where it tried to change the tests or special-case them, and what you had to tell it.',
     ],
     minutes: { learn: 30, practice: 60, explain: 30 },
     competencies: ['ui-reliability', 'feature-ownership', 'technical-communication', 'backend-services'],

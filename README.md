@@ -31,9 +31,11 @@ Plus one optional module, **G Application Security** (8 lessons, S1–S8): threa
 | Quarter | Weeks | Focus |
 | --- | --- | --- |
 | Q1 Foundations | 1–13 | Postgres indexes & EXPLAIN, React rendering, REST & pagination, caching, event loop, TypeScript modelling, transactions & locking, HTTP, incident investigation, queues, browser rendering, design docs, a checkpoint |
-| Q2 Depth | 14–26 | Data structures, client state architecture, SQL optimization, Node internals, accessibility, load balancing, code review, selective algorithms, Java, observability, frontend system design, concurrency, behavioural stories |
-| Q3 Systems | 27–39 | Replication & consistency, PHP patterns, memory & leaks, React at scale, TV/10-foot UI, API evolution, ADRs, failure handling & retries, testing strategy, OS basics, booking system design, rate limiting, postmortems |
-| Q4 Integration | 40–52 | Partitioning & sharding, event-driven architecture & outbox, UI reliability, web security, media home-screen design, maintainability, algorithms II, notification system design, mentoring, end-to-end performance, a mock loop, a portfolio case study, the year review |
+| Q2 Depth | 14–26 | Data structures, client state architecture, SQL optimization, Node internals, accessibility, load balancing, code review (including agent-written PRs), selective algorithms, Java, observability, frontend system design, concurrency, behavioural stories |
+| Q3 Systems | 27–39 | Replication & consistency, PHP patterns, memory & leaks, React at scale, TV/10-foot UI, API evolution, ADRs, failure handling & retries (and agent loops), testing strategy & LLM evals, OS basics, booking system design, rate limiting, postmortems |
+| Q4 Integration | 40–52 | Partitioning & sharding, event-driven architecture & outbox, UI reliability, web security & prompt injection, media home-screen design, maintainability, algorithms II, notification system design, mentoring, end-to-end performance, a mock loop, a portfolio case study, the year review |
+
+Agentic development is woven into four core weeks rather than a separate track: reviewing agent-written code (week 20), agent loops as unreliable clients (34), tests and evals for agents and LLM features (35), and prompt injection and excessive agency (43). Search the curriculum for "agentic" to find them.
 
 Weeks 1–12 are authored with extra depth. Exercises run locally for free (Docker Postgres, Node, a Vite app, a browser, or paper). Many use **NearBrew**, a café-discovery app, plus booking-platform and multi-tenant SaaS scenarios.
 
